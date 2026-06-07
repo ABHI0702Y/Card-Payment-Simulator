@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -24,13 +25,11 @@ public class PaymentService {
     private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
 
-    // Cards that always decline regardless of balance/cvv
-    private static final java.util.Set<String> ALWAYS_DECLINED_CARDS = java.util.Set.of(
+    private static final Set<String> ALWAYS_DECLINED_CARDS = Set.of(
         "4000000000000002", "4000000000000010"
     );
 
-    // Cards that simulate a processing error
-    private static final java.util.Set<String> PROCESSING_ERROR_CARDS = java.util.Set.of(
+    private static final Set<String> PROCESSING_ERROR_CARDS = Set.of(
         "4000000000000341", "4000000000000119"
     );
 

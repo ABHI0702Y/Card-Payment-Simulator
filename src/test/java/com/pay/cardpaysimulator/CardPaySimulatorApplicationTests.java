@@ -1,4 +1,4 @@
-package com.pay.card_pay_simulator;
+package com.pay.cardpaysimulator;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
