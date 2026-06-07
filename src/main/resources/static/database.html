@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Database Console — Card Payment Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #273449;
+      --border: #334155;
+      --accent: #6366f1;
+      --accent2: #8b5cf6;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo { font-size: 24px; }
+
+    header h1 { font-size: 1.2rem; font-weight: 700; }
+    header p  { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    .header-links { margin-left: auto; display: flex; gap: 10px; }
+    .header-links a {
+      color: var(--text-muted); text-decoration: none;
+      font-size: 0.82rem; padding: 6px 14px;
+      border: 1px solid var(--border); border-radius: 8px; transition: all .2s;
+    }
+    .header-links a:hover { background: var(--surface2); color: var(--text); }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+    /* Stats row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    @media(max-width:700px){ .stats-grid { grid-template-columns: 1fr 1fr; } }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .stat-card .s-icon { font-size: 22px; }
+    .stat-card .s-val  { font-size: 2rem; font-weight: 800; }
+    .stat-card .s-lbl  { font-size: 0.78rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+
+    .val-green  { color: var(--green); }
+    .val-blue   { color: var(--blue); }
+    .val-yellow { color: var(--yellow); }
+    .val-purple { color: var(--accent2); }
+
+    /* Section title */
+    .section-title {
+      font-size: 0.85rem; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .08em;
+      margin-bottom: 14px;
+    }
+
+    /* Two-column layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    @media(max-width:800px){ .main-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+    /* Connection info */
+    .info-row {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .info-row:last-of-type { margin-bottom: 0; }
+    .info-key { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .info-val { font-family: monospace; font-size: 0.88rem; color: var(--cyan); }
+    .copy-btn {
+      background: none; border: 1px solid var(--border);
+      color: var(--text-muted); padding: 3px 10px;
+      border-radius: 6px; font-size: 0.72rem; cursor: pointer;
+      transition: all .2s;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    /* Open console button */
+    .open-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; margin-top: 16px;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; border: none; border-radius: 10px;
+      font-size: 0.92rem; font-weight: 700; cursor: pointer;
+      text-decoration: none; transition: opacity .2s;
+    }
+    .open-btn:hover { opacity: .88; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      background: var(--surface2);
+      color: var(--text-muted); font-weight: 700;
+      text-transform: uppercase; letter-spacing: .05em;
+      padding: 9px 12px; text-align: left;
+      position: sticky; top: 0; z-index: 1;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.68rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .badge-APPROVED { background:#14532d55; color:#86efac; }
+    .badge-DECLINED { background:#7f1d1d55; color:#fca5a5; }
+    .badge-FAILED   { background:#78350f55; color:#fcd34d; }
+    .badge-REFUNDED { background:#1e3a5f55; color:#93c5fd; }
+
+    .expired-tag { color: var(--red); font-size: 0.7rem; font-weight: 700; }
+
+    /* Steps */
+    .steps { display: flex; flex-direction: column; gap: 12px; }
+    .step {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 12px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .step-num {
+      width: 26px; height: 26px; min-width: 26px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 800;
+    }
+    .step-body .step-title { font-weight: 600; font-size: 0.88rem; }
+    .step-body .step-desc  { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; font-family: monospace; color: var(--cyan); }
+
+    .full-width { grid-column: 1 / -1; }
+
+    .refresh-btn {
+      float: right; background: none;
+      border: 1px solid var(--border); color: var(--text-muted);
+      padding: 4px 12px; border-radius: 7px;
+      font-size: 0.75rem; cursor: pointer; transition: all .2s;
+    }
+    .refresh-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    .empty { text-align: center; padding: 24px; color: var(--text-muted); font-size: 0.85rem; }
+
+    .mono { font-family: monospace; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🗄️</div>
+  <div>
+    <h1>Database Console</h1>
+    <p>H2 In-Memory Database — Card Payment Simulator</p>
+  </div>
+  <div class="header-links">
+    <a href="/">← Back to App</a>
+    <a href="/swagger-ui.html" target="_blank">Swagger UI</a>
+    <a href="/h2-console" target="_blank">Raw H2 Console</a>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Live Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="s-icon">💳</div>
+      <div class="s-val val-blue" id="totalCards">—</div>
+      <div class="s-lbl">Total Cards</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-icon">📋</div>
+      <div class="s-val val-purple" id="totalTx">—</div>
+      <div class="s-lbl">Transactions</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-icon">✅</div>
+      <div class="s-val val-green" id="approvedTx">—</div>
+      <div class="s-lbl">Approved</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-icon">❌</div>
+      <div class="s-val val-yellow" id="declinedTx">—</div>
+      <div class="s-lbl">Declined / Failed</div>
+    </div>
+  </div>
+
+  <!-- Top Row -->
+  <div class="main-grid">
+
+    <!-- Connection Info -->
+    <div class="card">
+      <h2>🔌 Connection Details</h2>
+
+      <div class="info-row">
+        <div>
+          <div class="info-key">JDBC URL</div>
+          <div class="info-val">jdbc:h2:mem:cardpaydb</div>
+        </div>
+        <button class="copy-btn" onclick="copy('jdbc:h2:mem:cardpaydb')">Copy</button>
+      </div>
+
+      <div class="info-row">
+        <div>
+          <div class="info-key">Driver Class</div>
+          <div class="info-val">org.h2.Driver</div>
+        </div>
+        <button class="copy-btn" onclick="copy('org.h2.Driver')">Copy</button>
+      </div>
+
+      <div class="info-row">
+        <div>
+          <div class="info-key">Username</div>
+          <div class="info-val">sa</div>
+        </div>
+        <button class="copy-btn" onclick="copy('sa')">Copy</button>
+      </div>
+
+      <div class="info-row">
+        <div>
+          <div class="info-key">Password</div>
+          <div class="info-val">(empty)</div>
+        </div>
+      </div>
+
+      <a class="open-btn" href="/h2-console" target="_blank">
+        🚀 Open H2 Console
+      </a>
+    </div>
+
+    <!-- How to Connect -->
+    <div class="card">
+      <h2>📖 How to Connect</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Open H2 Console</div>
+            <div class="step-desc">Click "Open H2 Console" button</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Change JDBC URL</div>
+            <div class="step-desc">jdbc:h2:mem:cardpaydb</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Username = sa, Password = blank</div>
+            <div class="step-desc">Leave password field empty</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">Click Connect</div>
+            <div class="step-desc">SELECT * FROM CARDS or TRANSACTIONS</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cards Table -->
+  <div class="card" style="margin-bottom:20px">
+    <h2>
+      💳 Cards Table
+      <button class="refresh-btn" onclick="loadAll()">🔄 Refresh</button>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Card Number</th>
+            <th>Cardholder</th>
+            <th>Expiry</th>
+            <th>CVV</th>
+            <th>Balance</th>
+          </tr>
+        </thead>
+        <tbody id="cardsTable"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Transactions Table -->
+  <div class="card">
+    <h2>
+      📋 Transactions Table
+      <button class="refresh-btn" onclick="loadAll()">🔄 Refresh</button>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Card</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Description</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody id="txTable"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function copy(text) {
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = event.target;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    });
+  }
+
+  async function get(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+
+  function masked(num) {
+    if (!num) return '—';
+    return num.slice(0, 4) + ' **** **** ' + num.slice(-4);
+  }
+
+  function fmt(dt) {
+    if (!dt) return '—';
+    return new Date(dt).toLocaleString();
+  }
+
+  async function loadAll() {
+    // Cards
+    try {
+      const cards = await get('/api/cards');
+      document.getElementById('totalCards').textContent = cards.length;
+      const tbody = document.getElementById('cardsTable');
+      if (!cards.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty">No cards</td></tr>'; }
+      else {
+        const now = new Date();
+        tbody.innerHTML = cards.map(c => {
+          const exp = new Date(c.expirationDate);
+          const expired = exp < now;
+          const expStr = exp.toLocaleDateString('en-US', { month:'2-digit', year:'2-digit' });
+          return `<tr>
+            <td class="mono">#${c.id}</td>
+            <td class="mono">${masked(c.cardNumber)}</td>
+            <td>${c.cardholderName}</td>
+            <td>${expStr} ${expired ? '<span class="expired-tag">EXPIRED</span>' : ''}</td>
+            <td class="mono">***</td>
+            <td style="color:var(--green);font-weight:700">$${parseFloat(c.balance).toFixed(2)}</td>
+          </tr>`;
+        }).join('');
+      }
+    } catch(e) {
+      document.getElementById('cardsTable').innerHTML = `<tr><td colspan="6" class="empty">Error: ${e.message}</td></tr>`;
+    }
+
+    // Transactions
+    try {
+      const txs = await get('/api/payments/transactions');
+      document.getElementById('totalTx').textContent = txs.length;
+      document.getElementById('approvedTx').textContent = txs.filter(t => t.status === 'APPROVED').length;
+      document.getElementById('declinedTx').textContent = txs.filter(t => t.status === 'DECLINED' || t.status === 'FAILED').length;
+
+      const tbody = document.getElementById('txTable');
+      if (!txs.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty">No transactions yet</td></tr>'; }
+      else {
+        tbody.innerHTML = [...txs].reverse().map(t => `<tr>
+          <td class="mono">#${t.id}</td>
+          <td class="mono">${masked(t.card?.cardNumber)}</td>
+          <td style="font-weight:700">$${parseFloat(t.amount).toFixed(2)}</td>
+          <td><span class="badge badge-${t.status}">${t.status}</span></td>
+          <td style="color:var(--text-muted)">${t.description || '—'}</td>
+          <td style="color:var(--text-muted);font-size:.78rem">${fmt(t.timestamp)}</td>
+        </tr>`).join('');
+      }
+    } catch(e) {
+      document.getElementById('txTable').innerHTML = `<tr><td colspan="6" class="empty">Error: ${e.message}</td></tr>`;
+    }
+  }
+
+  loadAll();
+  setInterval(loadAll, 10000); // auto-refresh every 10s
+</script>
+</body>
+</html>

@@ -455,7 +455,7 @@
 
   async function processPayment() {
     const btn = document.getElementById('payBtn');
-    const cardNumber = document.getElementById('cardNumber').value.trim();
+    const cardNumber = document.getElementById('cardNumber').value.replace(/\s+/g, '').trim();
     const cvv        = document.getElementById('cvv').value.trim();
     const amount     = document.getElementById('amount').value;
     const description = document.getElementById('description').value.trim();
