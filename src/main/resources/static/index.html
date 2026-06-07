@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Card Payment Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #273449;
+      --border: #334155;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --blue: #3b82f6;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    header .logo {
+      width: 40px; height: 40px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+
+    header h1 { font-size: 1.3rem; font-weight: 700; }
+    header p  { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+
+    .header-links {
+      margin-left: auto;
+      display: flex; gap: 10px;
+    }
+
+    .header-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: all .2s;
+    }
+
+    .header-links a:hover { background: var(--surface2); color: var(--text); }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media(max-width: 800px) { .container { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .card h2 .icon {
+      width: 28px; height: 28px;
+      background: var(--surface2);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      margin-top: 14px;
+      font-weight: 500;
+    }
+
+    label:first-of-type { margin-top: 0; }
+
+    input, select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border .2s;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+
+    input::placeholder { color: var(--text-muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; margin-top: 18px; padding: 12px; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-sm { padding: 6px 12px; font-size: 0.78rem; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--text); }
+    .btn-danger  { background: #7f1d1d33; border: 1px solid #ef444450; color: #fca5a5; }
+    .btn-danger:hover  { background: #ef444422; }
+    .btn-success { background: #14532d33; border: 1px solid #22c55e50; color: #86efac; }
+    .btn-success:hover { background: #22c55e22; }
+
+    .result-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .result-box.show { display: block; }
+    .result-box.approved { background: #14532d33; border: 1px solid #22c55e50; }
+    .result-box.declined { background: #7f1d1d33; border: 1px solid #ef444450; }
+    .result-box.failed   { background: #78350f33; border: 1px solid #f59e0b50; }
+    .result-box.refunded { background: #1e3a5f33; border: 1px solid #3b82f650; }
+
+    .result-status {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .result-status.APPROVED { color: var(--green); }
+    .result-status.DECLINED { color: var(--red); }
+    .result-status.FAILED   { color: var(--yellow); }
+    .result-status.REFUNDED { color: var(--blue); }
+
+    .result-detail { color: var(--text-muted); font-size: 0.82rem; margin-top: 4px; }
+
+    .scenarios-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .scenario-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .scenario-item:hover { border-color: var(--accent); }
+
+    .scenario-item .s-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .scenario-item .s-number {
+      font-family: monospace;
+      font-size: 0.85rem;
+      margin-top: 3px;
+      color: var(--text);
+    }
+
+    .scenario-item .s-tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .tag-approved { background: #14532d55; color: #86efac; }
+    .tag-declined { background: #7f1d1d55; color: #fca5a5; }
+    .tag-error    { background: #78350f55; color: #fcd34d; }
+    .tag-funds    { background: #1e3a5f55; color: #93c5fd; }
+    .tag-expired  { background: #3b0764aa; color: #d8b4fe; }
+
+    .tx-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.83rem;
+    }
+
+    .tx-item .tx-left { display: flex; flex-direction: column; gap: 3px; }
+    .tx-item .tx-card { font-family: monospace; color: var(--text-muted); font-size: 0.78rem; }
+    .tx-item .tx-desc { color: var(--text); }
+    .tx-item .tx-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .tx-item .tx-amount { font-weight: 700; }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .badge-APPROVED { background: #14532d55; color: #86efac; }
+    .badge-DECLINED { background: #7f1d1d55; color: #fca5a5; }
+    .badge-FAILED   { background: #78350f55; color: #fcd34d; }
+    .badge-REFUNDED { background: #1e3a5f55; color: #93c5fd; }
+
+    .refund-btn { margin-top: 4px; }
+
+    .full-width { grid-column: 1 / -1; }
+
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+
+    .card-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+    }
+
+    .card-chip .ch-number { font-family: monospace; font-size: 0.78rem; color: var(--text-muted); word-break: break-all; }
+    .card-chip .ch-name   { font-weight: 600; margin-top: 4px; }
+    .card-chip .ch-expiry { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
+    .card-chip .ch-bal    { font-weight: 700; color: var(--green); margin-top: 6px; font-size: 0.9rem; }
+    .card-chip.expired    { border-color: #ef444450; }
+    .card-chip.expired .ch-bal { color: var(--red); }
+
+    .empty-state { text-align: center; padding: 32px 0; color: var(--text-muted); font-size: 0.88rem; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .init-row { display: flex; gap: 10px; margin-bottom: 16px; }
+    .init-row .btn { flex: 1; margin-top: 0; }
+
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .section-header h2 { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">💳</div>
+  <div>
+    <h1>Card Payment Simulator</h1>
+    <p>Spring Boot REST API — test all payment scenarios</p>
+  </div>
+  <div class="header-links">
+    <a href="/swagger-ui.html" target="_blank">Swagger UI</a>
+    <a href="/h2-console" target="_blank">H2 Console</a>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Payment Form -->
+  <div class="card">
+    <h2><span class="icon">💰</span> Process Payment</h2>
+
+    <label>Card Number</label>
+    <input id="cardNumber" type="text" placeholder="4242424242424242" maxlength="16" />
+
+    <label>CVV</label>
+    <input id="cvv" type="text" placeholder="123" maxlength="4" />
+
+    <label>Amount ($)</label>
+    <input id="amount" type="number" placeholder="100.00" step="0.01" min="0.01" />
+
+    <label>Description (optional)</label>
+    <input id="description" type="text" placeholder="Payment for services" />
+
+    <button class="btn btn-primary" id="payBtn" onclick="processPayment()">
+      Process Payment
+    </button>
+
+    <div id="payResult" class="result-box"></div>
+  </div>
+
+  <!-- Test Scenarios Quick-Fill -->
+  <div class="card">
+    <h2><span class="icon">🧪</span> Test Scenarios</h2>
+    <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:14px;">
+      Click any card to auto-fill the form. Initialize test data first if cards aren't loaded.
+    </p>
+
+    <div class="init-row">
+      <button class="btn btn-outline btn-sm" onclick="initScenarios()">⚡ Init Test Cards</button>
+      <button class="btn btn-outline btn-sm" onclick="loadCards()">🔄 Refresh Cards</button>
+    </div>
+
+    <div class="scenarios-grid">
+      <div class="scenario-item" onclick="fillForm('4242424242424242','123')">
+        <div class="s-label">Always Approved</div>
+        <div class="s-number">4242 4242 4242 4242</div>
+        <span class="s-tag tag-approved">✓ APPROVED</span>
+      </div>
+      <div class="scenario-item" onclick="fillForm('5555555555554444','456')">
+        <div class="s-label">Always Approved</div>
+        <div class="s-number">5555 5555 5555 4444</div>
+        <span class="s-tag tag-approved">✓ APPROVED</span>
+      </div>
+      <div class="scenario-item" onclick="fillForm('4000000000000002','789')">
+        <div class="s-label">Always Declined</div>
+        <div class="s-number">4000 0000 0000 0002</div>
+        <span class="s-tag tag-declined">✗ DECLINED</span>
+      </div>
+      <div class="scenario-item" onclick="fillForm('4000000000000010','321')">
+        <div class="s-label">Always Declined</div>
+        <div class="s-number">4000 0000 0000 0010</div>
+        <span class="s-tag tag-declined">✗ DECLINED</span>
+      </div>
+      <div class="scenario-item" onclick="fillForm('4000000000000341','456')">
+        <div class="s-label">Processing Error</div>
+        <div class="s-number">4000 0000 0000 0341</div>
+        <span class="s-tag tag-error">⚠ ERROR</span>
+      </div>
+      <div class="scenario-item" onclick="fillForm('4000000000000119','789')">
+        <div class="s-label">Processing Error</div>
+        <div class="s-number">4000 0000 0000 0119</div>
+        <span class="s-tag tag-error">⚠ ERROR</span>
+      </div>
+      <div class="scenario-item" onclick="fillForm('4000000000009995','123')">
+        <div class="s-label">Insufficient Funds</div>
+        <div class="s-number">4000 0000 0000 9995</div>
+        <span class="s-tag tag-funds">$ DECLINED</span>
+      </div>
+      <div class="scenario-item" onclick="fillForm('4000000000000069','789')">
+        <div class="s-label">Expired Card</div>
+        <div class="s-number">4000 0000 0000 0069</div>
+        <span class="s-tag tag-expired">⏱ EXPIRED</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Cards -->
+  <div class="card full-width">
+    <div class="section-header">
+      <h2><span class="icon">🗂️</span> Active Cards</h2>
+      <button class="btn btn-outline btn-sm" onclick="loadCards()">🔄 Refresh</button>
+    </div>
+    <div id="cardsContainer" class="empty-state">Click "Init Test Cards" or "Refresh Cards" to load</div>
+  </div>
+
+  <!-- Transaction History -->
+  <div class="card full-width">
+    <div class="section-header">
+      <h2><span class="icon">📋</span> Transaction History</h2>
+      <button class="btn btn-outline btn-sm" onclick="loadTransactions()">🔄 Refresh</button>
+    </div>
+    <div id="txContainer" class="empty-state">No transactions yet. Process a payment to see history.</div>
+  </div>
+
+</div>
+
+<script>
+  const API = '';
+
+  async function api(method, path, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + path, opts);
+    if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+    try { return await res.json(); } catch { return null; }
+  }
+
+  function fillForm(cardNumber, cvv) {
+    document.getElementById('cardNumber').value = cardNumber;
+    document.getElementById('cvv').value = cvv;
+    document.getElementById('amount').value = '50.00';
+    document.getElementById('cardNumber').focus();
+  }
+
+  function showResult(elementId, data) {
+    const el = document.getElementById(elementId);
+    const status = data.status || 'FAILED';
+    const colorMap = { APPROVED: 'approved', DECLINED: 'declined', FAILED: 'failed', REFUNDED: 'refunded' };
+    el.className = `result-box show ${colorMap[status] || 'failed'}`;
+    el.innerHTML = `
+      <div class="result-status ${status}">${statusIcon(status)} ${status}</div>
+      <div>${data.message || ''}</div>
+      ${data.transactionId ? `<div class="result-detail">Transaction ID: #${data.transactionId}</div>` : ''}
+      ${data.timestamp ? `<div class="result-detail">${new Date(data.timestamp).toLocaleString()}</div>` : ''}
+    `;
+  }
+
+  function statusIcon(s) {
+    return { APPROVED: '✓', DECLINED: '✗', FAILED: '⚠', REFUNDED: '↩' }[s] || '?';
+  }
+
+  async function processPayment() {
+    const btn = document.getElementById('payBtn');
+    const cardNumber = document.getElementById('cardNumber').value.trim();
+    const cvv        = document.getElementById('cvv').value.trim();
+    const amount     = document.getElementById('amount').value;
+    const description = document.getElementById('description').value.trim();
+
+    if (!cardNumber || !cvv || !amount) {
+      alert('Please fill in card number, CVV, and amount.');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Processing...';
+
+    try {
+      const data = await api('POST', '/api/payments/process', {
+        cardNumber, cvv, amount: parseFloat(amount), description
+      });
+      showResult('payResult', data);
+      loadTransactions();
+      loadCards();
+    } catch (e) {
+      document.getElementById('payResult').className = 'result-box show failed';
+      document.getElementById('payResult').innerHTML = `<div class="result-status FAILED">⚠ ERROR</div><div>${e.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'Process Payment';
+    }
+  }
+
+  async function processRefund(txId, btnEl) {
+    if (!confirm(`Refund transaction #${txId}?`)) return;
+    btnEl.disabled = true;
+    btnEl.textContent = '...';
+    try {
+      await api('POST', `/api/payments/refund/${txId}`);
+      loadTransactions();
+      loadCards();
+    } catch(e) {
+      alert('Refund failed: ' + e.message);
+      btnEl.disabled = false;
+      btnEl.textContent = 'Refund';
+    }
+  }
+
+  async function initScenarios() {
+    try {
+      await api('POST', '/api/cards/initialize-test-scenarios');
+      loadCards();
+      loadTransactions();
+    } catch(e) {
+      alert('Init failed: ' + e.message);
+    }
+  }
+
+  async function loadCards() {
+    const container = document.getElementById('cardsContainer');
+    try {
+      const cards = await api('GET', '/api/cards');
+      if (!cards || cards.length === 0) {
+        container.innerHTML = '<div class="empty-state">No cards found. Click "Init Test Cards".</div>';
+        return;
+      }
+      const now = new Date();
+      container.innerHTML = '';
+      container.className = 'cards-grid';
+      cards.forEach(c => {
+        const expDate = new Date(c.expirationDate);
+        const expired = expDate < now;
+        const expStr = expDate.toLocaleDateString('en-US', { month: '2-digit', year: '2-digit' });
+        const masked = c.cardNumber.replace(/(\d{4})(\d{4})(\d{4})(\d+)/, '$1 **** **** $4');
+        const div = document.createElement('div');
+        div.className = `card-chip${expired ? ' expired' : ''}`;
+        div.innerHTML = `
+          <div class="ch-number">${masked}</div>
+          <div class="ch-name">${c.cardholderName}</div>
+          <div class="ch-expiry">Exp: ${expStr}${expired ? ' <span style="color:var(--red)">EXPIRED</span>' : ''}</div>
+          <div class="ch-bal">$${parseFloat(c.balance).toFixed(2)}</div>
+        `;
+        container.appendChild(div);
+      });
+    } catch(e) {
+      container.innerHTML = `<div class="empty-state">Failed to load cards: ${e.message}</div>`;
+    }
+  }
+
+  async function loadTransactions() {
+    const container = document.getElementById('txContainer');
+    try {
+      const txs = await api('GET', '/api/payments/transactions');
+      if (!txs || txs.length === 0) {
+        container.className = 'empty-state';
+        container.innerHTML = 'No transactions yet.';
+        return;
+      }
+      container.className = 'tx-list';
+      container.innerHTML = '';
+      [...txs].reverse().forEach(tx => {
+        const cardNum = tx.card?.cardNumber || '';
+        const masked  = cardNum.length >= 4 ? '**** ' + cardNum.slice(-4) : cardNum;
+        const time    = tx.timestamp ? new Date(tx.timestamp).toLocaleString() : '';
+        const div = document.createElement('div');
+        div.className = 'tx-item';
+        div.innerHTML = `
+          <div class="tx-left">
+            <div class="tx-card">${masked}</div>
+            <div class="tx-desc">${tx.description || 'No description'}</div>
+            <div class="tx-card">${time}</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amount">$${parseFloat(tx.amount).toFixed(2)}</div>
+            <span class="badge badge-${tx.status}">${tx.status}</span>
+            ${tx.status === 'APPROVED'
+              ? `<button class="btn btn-sm btn-danger refund-btn" onclick="processRefund(${tx.id}, this)">↩ Refund</button>`
+              : ''}
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    } catch(e) {
+      container.innerHTML = `<div class="empty-state">Failed to load transactions: ${e.message}</div>`;
+    }
+  }
+
+  // Auto-load on page open
+  loadCards();
+  loadTransactions();
+
+  // Allow Enter key to submit payment
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && ['cardNumber','cvv','amount','description'].includes(e.target.id)) {
+      processPayment();
+    }
+  });
+</script>
+</body>
+</html>
